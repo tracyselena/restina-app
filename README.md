@@ -40,7 +40,17 @@ Apple explains this in [its own guide](https://support.apple.com/en-us/102445).
 
 macOS may also ask if Restina can control your browser. It reads your browser tab addresses on your Mac to spot a video call. It does not send them anywhere.
 
-## Run it from the code
+## Your privacy
+
+You do not need an account or an email to use Restina.
+
+To check for a new version, the app reads restina.app/version.
+
+## Your eyes
+
+Restina is a reminder. It does not prevent or treat any eye problem. If you have pain or changes in your vision, see an eye doctor.
+
+## For developers: run it from the code
 
 You need [Python 3.13](https://www.python.org/downloads/).
 
@@ -56,17 +66,5 @@ python3.13 eyecare.py
 ```
 
 Keep the Terminal window open while you use Restina.
-
-## Your privacy
-
-You do not need an account or an email to use Restina.
-
-To check for a new version, the app reads restina.app/version.
-
-## Your eyes
-
-Restina is a reminder. It does not prevent or treat any eye problem. If you have pain or changes in your vision, see an eye doctor.
-
-## For developers
 
 Build the app with `python3.13 -m pip install py2app` and then `python3.13 setup.py py2app`. Run the tests with `python3.13 -m unittest discover tests`.
