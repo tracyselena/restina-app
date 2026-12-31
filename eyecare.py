@@ -1111,13 +1111,34 @@ def _log(msg):
     print(f'[{ts}] {msg}', flush=True)
 
 
+_settings_window = None
+
+
+def open_settings_window():
+    """Open Settings, or bring it to the front if it is already open."""
+    global _settings_window
+    if _settings_window and _settings_window.poll() is None:
+        from AppKit import (NSRunningApplication,
+                            NSApplicationActivateIgnoringOtherApps)
+        window = NSRunningApplication.runningApplicationWithProcessIdentifier_(
+            _settings_window.pid)
+        if window:
+            window.activateWithOptions_(NSApplicationActivateIgnoringOtherApps)
+        return
+    _settings_window = subprocess.Popen(
+        [sys.executable, SCRIPT_PATH, 'settings'])
+
+
 def run_main_app():
     _log('run_main_app: start')
     import rumps
     _log('run_main_app: rumps imported')
 
     if not acquire_single_instance():
-        _log('run_main_app: Restina is already running, exiting')
+        # Opening Restina must always show something: the running copy's icon
+        # can be out of sight when the menu bar is full
+        _log('run_main_app: Restina is already running, showing Settings')
+        run_window_mode()
         return
 
     # Move old EyeCare settings and login item before anything reads them.
@@ -1174,6 +1195,18 @@ def run_main_app():
             point = self.convertPoint_fromView_(event.locationInWindow(), None)
             if NSPointInRect(point, self.bounds()) and self.on_change:
                 self.on_change(not self._on)
+
+    # macOS does not start a second copy when an open app is opened again. It
+    # tells the running one, which shows Settings: the menu bar icon can be out
+    # of sight when the menu bar is full.
+    def reopened(delegate, application, has_windows):
+        open_settings_window()
+        return False
+
+    objc.classAddMethods(rumps.rumps.NSApp, [objc.selector(
+        reopened,
+        selector=b'applicationShouldHandleReopen:hasVisibleWindows:',
+        signature=b'Z@:@Z')])
 
     class RestinaApp(rumps.App):
 
@@ -1348,7 +1381,7 @@ def run_main_app():
             self._refresh_menu()
 
         def _on_settings(self, _=None):
-            subprocess.Popen([sys.executable, SCRIPT_PATH, 'settings'])
+            open_settings_window()
 
         def _on_about(self, _=None):
             subprocess.Popen([sys.executable, SCRIPT_PATH, 'about'])
