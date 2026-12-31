@@ -13,7 +13,6 @@ Product name is Restina. The main file is still called `eyecare.py`.
 - `settings.html`: the settings window
 - `about.html`: the About window. It matches the settings window
 - `setup.py`: py2app build config
-- `com.restina.app.plist`: sample LaunchAgent for running from source
 - `tests/`: run with `python3 -m unittest discover tests` (works without a Mac)
 - `~/.restina_settings.json`: the user's settings
 

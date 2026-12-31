@@ -20,27 +20,37 @@ Restina is a free Mac app. No sign-up. You forget to look away from your screen.
 
 ## How to install it
 
-The download is not posted yet. These are the steps for when it is.
+[Download Restina.dmg](https://github.com/tracyselena/restina-app/releases/latest/download/Restina.dmg). It is free.
 
-1. Download Restina.dmg and open it.
+1. Open Restina.dmg.
 2. In the window that pops up, drag Restina onto the Applications folder.
 3. Open your Applications folder and open Restina.
 4. Look for the eye in your menu bar.
 
-## The first time you open it
+## Your Mac will block it the first time
 
 Apple has not checked Restina, so your Mac warns you once. Only continue if you got the app from this page.
 
-1. When the warning shows, close it.
+1. The warning says "Restina" Not Opened. Click Done. Do not click Move to Trash.
 2. Open System Settings, then Privacy & Security.
 3. Scroll down and click Open Anyway.
-4. Click Open.
+4. Confirm that you want to open it. Your Mac may ask for your password.
 
 Apple explains this in [its own guide](https://support.apple.com/en-us/102445).
 
 macOS may also ask if Restina can control your browser. It reads your browser tab addresses on your Mac to spot a video call. It does not send them anywhere.
 
-## Run it from the code
+## Your privacy
+
+You do not need an account or an email to use Restina.
+
+To check for a new version, the app reads restina.app/version.
+
+## Your eyes
+
+Restina is a reminder. It does not prevent or treat any eye problem. If you have pain or changes in your vision, see an eye doctor.
+
+## For developers: run it from the code
 
 You need [Python 3.13](https://www.python.org/downloads/).
 
@@ -56,17 +66,5 @@ python3.13 eyecare.py
 ```
 
 Keep the Terminal window open while you use Restina.
-
-## Your privacy
-
-You do not need an account or an email to use Restina.
-
-To check for a new version, the app reads restina.app/version.
-
-## Your eyes
-
-Restina is a reminder. It does not prevent or treat any eye problem. If you have pain or changes in your vision, see an eye doctor.
-
-## For developers
 
 Build the app with `python3.13 -m pip install py2app` and then `python3.13 setup.py py2app`. Run the tests with `python3.13 -m unittest discover tests`.
