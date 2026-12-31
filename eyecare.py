@@ -43,7 +43,7 @@ DEFAULT_SETTINGS = {
 WINDOW_SETTINGS = ('sound_start', 'sound_end', 'manual_override',
                    'pause_during_calls')
 
-APP_VERSION       = '0.0.1'
+APP_VERSION       = '1.0.0'
 VERSION_CHECK_URL = 'https://restina.app/version'
 DOWNLOAD_URL      = 'https://restina.app'
 

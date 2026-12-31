@@ -12,8 +12,8 @@ OPTIONS = {
         'CFBundleName':             'Restina',
         'CFBundleDisplayName':      'Restina',
         'CFBundleIdentifier':       'com.restina.menubar',
-        'CFBundleVersion':          '0.0.1',
-        'CFBundleShortVersionString': '0.0.1',
+        'CFBundleVersion':          '1.0.0',
+        'CFBundleShortVersionString': '1.0.0',
         'CFBundleIconFile':         'Restina',
         'NSAppleEventsUsageDescription':
             'Restina checks your browser tabs for a video call, '
