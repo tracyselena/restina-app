@@ -1141,8 +1141,13 @@ def run_main_app():
         run_window_mode()
         return
 
+    # No settings file means Restina has never run for this user
+    first_run = not SETTINGS_FILE.exists()
+
     # Move old EyeCare settings and login item before anything reads them.
     migrate_from_eyecare()
+    if first_run:
+        update_settings()      # creates the file, so this happens once
 
     _log('run_main_app: calling _ensure_status_item_visible')
     _ensure_status_item_visible()
@@ -1552,7 +1557,11 @@ def run_main_app():
                 # The one second timer redraws the menu on the main thread
                 self._in_break = False
 
-    RestinaApp().run()
+    app = RestinaApp()
+    if first_run:
+        # Shows a new user that Restina is running and where its settings are
+        open_settings_window()
+    app.run()
 
 
 # ──────────────────────────────────────────────────────────────────────────────
