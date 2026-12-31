@@ -1426,7 +1426,8 @@ def run_main_app():
 
     # Show registration window on first launch (blocks until closed).
     _log('run_main_app: checking registration')
-    if not load_settings().get('registered'):
+    # A copy built from the public code has no sign-up address, so skip sign-up
+    if REGISTRATION_URL and not load_settings().get('registered'):
         _log('run_main_app: showing registration window')
         # Its own process, so it cannot interfere with the menubar's run loop
         subprocess.run([sys.executable, SCRIPT_PATH, 'register'])
