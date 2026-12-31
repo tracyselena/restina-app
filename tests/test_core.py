@@ -38,18 +38,10 @@ class CoreTests(unittest.TestCase):
         damaged = Path(f'{eyecare.SETTINGS_FILE}.damaged')
         self.assertEqual(damaged.read_text(), '{broken')
 
-    def test_finished_day_is_reported_once_with_its_counts(self):
-        eyecare.update_settings(consent=True, device_id='d', breaks_today=7,
-                                breaks_today_date='2026-01-01',
-                                timer_active_today=True)
-        self.assertEqual(eyecare.roll_over_day('2026-01-02'), ('d', 7, True))
-        self.assertIsNone(eyecare.roll_over_day('2026-01-02'))
+    def test_a_new_day_starts_the_count_again(self):
+        eyecare.update_settings(breaks_today=7, breaks_today_date='2026-01-01')
+        eyecare.roll_over_day('2026-01-02')
         self.assertEqual(eyecare.load_settings()['breaks_today'], 0)
-
-    def test_no_report_without_consent(self):
-        eyecare.update_settings(device_id='d', breaks_today_date='2026-01-01',
-                                timer_active_today=True)
-        self.assertIsNone(eyecare.roll_over_day('2026-01-02'))
 
     def test_launch_at_login_never_calls_launchctl(self):
         with mock.patch.object(eyecare.subprocess, 'run') as run:

@@ -35,7 +35,6 @@ DEFAULT_SETTINGS = {
     'sound_end': 'Glass',
     'manual_override': True,        # True = on, False = off
     'pause_during_calls': True,     # delay breaks while on a video call
-    'device_id': None,              # UUID generated on first launch
     'breaks_today': 0,              # break count persisted across restarts
     'breaks_today_date': None,      # YYYY-MM-DD the break count belongs to
 }
@@ -43,13 +42,6 @@ DEFAULT_SETTINGS = {
 # The only keys the settings window may change
 WINDOW_SETTINGS = ('sound_start', 'sound_end', 'manual_override',
                    'pause_during_calls')
-
-# Where the daily usage report goes, only for people who agreed to it earlier.
-# The address is in signup_config.py, which is not in the public code.
-try:
-    from signup_config import REGISTRATION_URL
-except ImportError:
-    REGISTRATION_URL = ''
 
 APP_VERSION       = '0.0.1'
 VERSION_CHECK_URL = 'https://restina.app/version'
@@ -1021,94 +1013,20 @@ def _ensure_status_item_visible():
     print('[startup] _ensure_status_item_visible: done', flush=True)
 
 
-def _google_post(data: dict) -> dict:
-    """POST JSON to the Google Apps Script.
-
-    Google Apps Script web apps work in two steps:
-      1. POST to script.google.com  → triggers doPost, returns 302
-      2. GET the redirect URL        → returns the JSON response
-    """
-    import http.client as _hc
-    import urllib.parse as _up
-    import json as _json
-    import ssl
-
-    if not REGISTRATION_URL:
-        raise RuntimeError('no report address: add signup_config.py')
-
-    payload = _json.dumps(data).encode()
-    # Use macOS system CA bundle (works in both dev and bundled .app)
-    ctx = ssl.create_default_context(cafile='/etc/ssl/cert.pem')
-
-    # Step 1: POST — triggers the Apps Script doPost handler
-    p1   = _up.urlparse(REGISTRATION_URL)
-    conn = _hc.HTTPSConnection(p1.netloc, context=ctx, timeout=15)
-    conn.request('POST', p1.path, body=payload,
-                 headers={'Content-Type': 'application/json'})
-    resp = conn.getresponse()
-    redirect_url = resp.getheader('Location')
-    resp.read()   # drain response body
-
-    if not redirect_url:
-        # No redirect — response is inline (shouldn't happen with Apps Script)
-        return _json.loads(resp.read())
-
-    # Step 2: GET the redirect URL — retrieves the JSON response
-    p2   = _up.urlparse(redirect_url)
-    path = p2.path + ('?' + p2.query if p2.query else '')
-    conn2 = _hc.HTTPSConnection(p2.netloc, context=ctx, timeout=15)
-    conn2.request('GET', path)
-    resp2 = conn2.getresponse()
-    return _json.loads(resp2.read())
-
-
-def send_daily_ping(device_id, breaks_today, timer_active):
-    """POST one day's usage to Google Sheets. Runs in a background thread.
-    A failed send is not retried."""
-    import platform
-    try:
-        _google_post({
-            'type':         'ping',
-            'device_id':    device_id,
-            'macos':        platform.mac_ver()[0],
-            'version':      APP_VERSION,
-            'breaks_today': breaks_today,
-            'timer_active': timer_active,
-        })
-    except Exception as e:
-        print(f'daily ping error: {e}', file=sys.stderr)
-
-
 def roll_over_day(today):
-    """Start a new day's counts if the stored counts are from an earlier day.
-
-    Returns (device_id, breaks, timer_active) for the finished day when it
-    should be reported, otherwise None. The counts are cleared in the same
-    locked step, so a day is reported at most once."""
+    """Start a new day's count if the stored one is from an earlier day."""
     with settings_lock():
         s = load_settings()
         if s.get('breaks_today_date') == today:
-            return None
-        report = None
-        # 'timer_active_today' marks a day recorded in full by this version
-        if (s.get('consent') and s.get('device_id')
-                and 'timer_active_today' in s):
-            report = (s['device_id'], s.get('breaks_today', 0),
-                      s['timer_active_today'])
-        s['breaks_today']       = 0
-        s['breaks_today_date']  = today
-        s['timer_active_today'] = False
+            return
+        s['breaks_today']      = 0
+        s['breaks_today_date'] = today
         _keep_unreadable_file()
         save_settings(s)
-    return report
 
 
 def start_day_if_new():
-    """Roll the counts over if needed, and report the finished day."""
-    report = roll_over_day(datetime.date.today().isoformat())
-    if report:
-        threading.Thread(target=send_daily_ping, args=report,
-                         daemon=True).start()
+    roll_over_day(datetime.date.today().isoformat())
 
 
 def record_break():
@@ -1507,9 +1425,6 @@ def run_main_app():
                         continue
 
                     # File I/O and slow checks are fine here — background thread
-                    if (self._timer_active
-                            and not self._settings.get('timer_active_today')):
-                        self._settings = update_settings(timer_active_today=True)
 
                     if not self._timer_active:
                         # Reset timer so it fires BREAK_INTERVAL after turning back on

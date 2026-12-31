@@ -13,8 +13,6 @@ Product name is Restina. The main file is still called `eyecare.py`.
 - `settings.html`: the settings window
 - `about.html`: the About window. It matches the settings window
 - `setup.py`: py2app build config
-- `signup_config.py`: optional. Holds `REGISTRATION_URL`, where the usage report
-  goes. Never commit it
 - `com.restina.app.plist`: sample LaunchAgent for running from source
 - `tests/`: run with `python3 -m unittest discover tests` (works without a Mac)
 - `~/.restina_settings.json`: the user's settings
@@ -50,14 +48,11 @@ reset. `BreakGate` only holds back a break that is already due.
 
 ## Settings keys
 `sound_start`, `sound_end`, `manual_override` (false = off),
-`pause_during_calls`, `consent`, `device_id`, `breaks_today`,
-`breaks_today_date`, `timer_active_today`
+`pause_during_calls`, `breaks_today`, `breaks_today_date`
 
-## Usage report
-One row per day the app ran, sent the next time the app runs on a later day.
-It carries that day's completed breaks. Only people who agreed on the old
-sign-up screen (`consent`) send it. It is linked to their email by `device_id`,
-so do not call it anonymous.
+## Network
+The app only reads restina.app/version. There is no sign-up and no usage
+report, on purpose. Do not add one without asking.
 
 ## Run and build
 ```bash
