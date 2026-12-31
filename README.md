@@ -20,9 +20,9 @@ Restina is a free Mac app. No sign-up. You forget to look away from your screen.
 
 ## How to install it
 
-The download is not posted yet. These are the steps for when it is.
+[Download Restina.dmg](https://github.com/tracyselena/restina-app/releases/latest/download/Restina.dmg). It is free.
 
-1. Download Restina.dmg and open it.
+1. Open Restina.dmg.
 2. In the window that pops up, drag Restina onto the Applications folder.
 3. Open your Applications folder and open Restina.
 4. Look for the eye in your menu bar.
