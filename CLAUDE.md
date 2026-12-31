@@ -58,8 +58,8 @@ purpose. Do not add one without asking.
 The app installs only a download signed with the release key. The private key
 is `~/.restina-signing/private.pem`, outside the repo. Never commit it, and
 keep a backup: without it, installed copies cannot be updated.
-For each release: raise the version in `eyecare.py`, `setup.py` and
-`version.txt`, build `dist/Restina.dmg`, run `sh sign_release.sh`, attach
+For each release: raise the version in `eyecare.py` and `setup.py`,
+build `dist/Restina.dmg`, run `sh sign_release.sh`, attach
 `Restina.dmg` and `Restina.dmg.sig` to a GitHub release, and only then change
 restina.app/version.
 
