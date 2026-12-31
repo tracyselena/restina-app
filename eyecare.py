@@ -35,7 +35,6 @@ DEFAULT_SETTINGS = {
     'sound_end': 'Glass',
     'manual_override': True,        # True = on, False = off
     'pause_during_calls': True,     # delay breaks while on a video call
-    'registered': False,            # True after first-launch email collection
     'device_id': None,              # UUID generated on first launch
     'breaks_today': 0,              # break count persisted across restarts
     'breaks_today_date': None,      # YYYY-MM-DD the break count belongs to
@@ -45,7 +44,8 @@ DEFAULT_SETTINGS = {
 WINDOW_SETTINGS = ('sound_start', 'sound_end', 'manual_override',
                    'pause_during_calls')
 
-# The sign-up address lives in signup_config.py, which is not in the public code
+# Where the daily usage report goes, only for people who agreed to it earlier.
+# The address is in signup_config.py, which is not in the public code.
 try:
     from signup_config import REGISTRATION_URL
 except ImportError:
@@ -1026,16 +1026,6 @@ def _ensure_status_item_visible():
     print('[startup] _ensure_status_item_visible: done', flush=True)
 
 
-def _get_or_create_device_id():
-    """Return the device UUID from settings, creating one if it doesn't exist yet."""
-    import uuid as _uuid
-    device_id = load_settings().get('device_id')
-    if not device_id:
-        device_id = str(_uuid.uuid4())
-        update_settings(device_id=device_id)
-    return device_id
-
-
 def _google_post(data: dict) -> dict:
     """POST JSON to the Google Apps Script.
 
@@ -1049,7 +1039,7 @@ def _google_post(data: dict) -> dict:
     import ssl
 
     if not REGISTRATION_URL:
-        raise RuntimeError('no sign-up address: add signup_config.py')
+        raise RuntimeError('no report address: add signup_config.py')
 
     payload = _json.dumps(data).encode()
     # Use macOS system CA bundle (works in both dev and bundled .app)
@@ -1133,226 +1123,6 @@ def record_break():
         s = load_settings()
         s['breaks_today'] = s.get('breaks_today', 0) + 1
         save_settings(s)
-
-
-def show_registration():
-    """Show a one-time welcome/email-collection window on first launch."""
-    import webview
-    import http.server
-    import json as _json
-    import platform
-
-    device_id = _get_or_create_device_id()
-    _win      = [None]
-
-    REG_HTML = """<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Welcome to Restina</title>
-<style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;overflow:hidden;}
-  body{
-    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-    background:linear-gradient(135deg,#f3eeff 0%,#ffffff 100%);
-    height:100%;display:flex;align-items:center;justify-content:center;
-    padding:16px;
-  }
-  .card{
-    background:#fff;border-radius:24px;
-    box-shadow:0 8px 40px rgba(124,58,237,.13);
-    padding:28px 32px 24px;width:100%;max-width:420px;
-  }
-  h1{font-size:21px;font-weight:700;color:#1e1b4b;text-align:center;margin-bottom:6px;}
-  .sub{font-size:13px;color:#6b7280;text-align:center;line-height:1.5;margin-bottom:20px;}
-  label.field-label{display:block;font-size:11px;font-weight:600;color:#4b5563;
-        letter-spacing:.05em;text-transform:uppercase;margin-bottom:5px;}
-  input[type=text],input[type=email]{
-    width:100%;padding:10px 13px;border:1.5px solid #e5e7eb;border-radius:12px;
-    font-size:14px;color:#111;outline:none;transition:border-color .2s;
-    margin-bottom:12px;background:#f9fafb;
-  }
-  input[type=text]:focus,input[type=email]:focus{border-color:#7c3aed;background:#fff;}
-  input[type=email].err{border-color:#ef4444;}
-  .consent-row{
-    display:flex;align-items:flex-start;gap:10px;
-    background:#f5f0ff;border-radius:12px;padding:12px;
-    margin-bottom:16px;cursor:pointer;
-  }
-  .consent-row input[type=checkbox]{
-    width:17px;height:17px;min-width:17px;margin-top:2px;
-    accent-color:#7c3aed;cursor:pointer;
-  }
-  .consent-text{font-size:12px;color:#374151;line-height:1.5;}
-  .consent-text a{color:#7c3aed;text-decoration:none;}
-  .btn{
-    width:100%;padding:12px;border:none;border-radius:14px;cursor:pointer;
-    font-size:15px;font-weight:600;transition:opacity .15s;
-  }
-  .btn-primary{background:#7c3aed;color:#fff;}
-  .btn-primary:hover:not(:disabled){opacity:.9;}
-  .btn-primary:disabled{opacity:.4;cursor:default;}
-  .errmsg{font-size:13px;color:#ef4444;margin-bottom:10px;display:none;}
-  .spinner{display:none;text-align:center;font-size:13px;color:#7c3aed;margin-bottom:6px;}
-</style>
-</head>
-<body>
-<div class="card">
-  <h1>👁 Welcome to Restina</h1>
-  <p class="sub">Protect your eyes with the 20-20-20 rule.<br>
-     You're part of our beta. Thank you! 🎉<br>
-     Enter your email to get started.</p>
-
-  <label class="field-label" for="inp-name">Name (optional)</label>
-  <input type="text" id="inp-name" placeholder="Your name">
-
-  <label class="field-label" for="inp-email">Email address</label>
-  <input type="email" id="inp-email" placeholder="you@example.com">
-
-  <div class="consent-row" onclick="toggleConsent()">
-    <input type="checkbox" id="chk-consent" onchange="onConsent()" onclick="event.stopPropagation()">
-    <span class="consent-text">
-      I agree to receive product updates, tips, and occasional marketing emails
-      as part of the Restina beta. I also consent to the app sending usage data
-      (breaks taken per day, app and macOS version), linked to my email,
-      to help improve Restina.
-      You can opt out at any time by emailing
-      <a href="mailto:hello@restina.app">hello@restina.app</a>.
-    </span>
-  </div>
-
-  <div class="errmsg" id="errmsg"></div>
-  <div class="spinner" id="spin">Saving…</div>
-
-  <button class="btn btn-primary" id="btn" onclick="submit()" disabled>Get Started →</button>
-</div>
-<script>
-  function toggleConsent(){
-    var c=document.getElementById('chk-consent');
-    c.checked=!c.checked;onConsent();
-  }
-  function onConsent(){
-    document.getElementById('btn').disabled=!document.getElementById('chk-consent').checked;
-  }
-  function showErr(msg){
-    var e=document.getElementById('errmsg');
-    e.textContent=msg;e.style.display='block';
-  }
-  function submit(){
-    var email=document.getElementById('inp-email').value.trim();
-    var name =document.getElementById('inp-name').value.trim();
-    if(!email||!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)){
-      document.getElementById('inp-email').classList.add('err');
-      showErr('Please enter a valid email address.');
-      return;
-    }
-    document.getElementById('inp-email').classList.remove('err');
-    document.getElementById('errmsg').style.display='none';
-    document.getElementById('btn').disabled=true;
-    document.getElementById('spin').style.display='block';
-    fetch('/api/register',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({email:email,name:name,consent:true})
-    })
-    .then(r=>r.json())
-    .then(d=>{
-      if(d.ok) fetch('/api/done',{method:'POST'});
-      else{
-        showErr('Something went wrong. Please try again.');
-        document.getElementById('btn').disabled=false;
-      }
-      document.getElementById('spin').style.display='none';
-    })
-    .catch(()=>{
-      showErr('Network error. Please try again.');
-      document.getElementById('btn').disabled=false;
-      document.getElementById('spin').style.display='none';
-    });
-  }
-  document.getElementById('inp-email').addEventListener('keydown',function(e){
-    if(e.key==='Enter') submit();
-  });
-</script>
-</body>
-</html>"""
-
-    class Handler(http.server.BaseHTTPRequestHandler):
-        def log_message(self, *_): pass
-
-        def _ok(self, data=None):
-            body = _json.dumps(data or {'ok': True}).encode()
-            self.send_response(200)
-            self.send_header('Content-Type', 'application/json')
-            self.send_header('Content-Length', str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        def _body(self):
-            n = int(self.headers.get('Content-Length', 0))
-            return _json.loads(self.rfile.read(n)) if n else {}
-
-        def do_GET(self):
-            if self.path in ('/', '/index.html'):
-                data = REG_HTML.encode()
-                self.send_response(200)
-                self.send_header('Content-Type', 'text/html; charset=utf-8')
-                self.send_header('Content-Length', str(len(data)))
-                self.end_headers()
-                self.wfile.write(data)
-            else:
-                self.send_response(404); self.end_headers()
-
-        def do_POST(self):
-            if self.path == '/api/register':
-                d       = self._body()
-                email   = d.get('email',   '').strip()
-                name    = d.get('name',    '').strip()
-                consent = d.get('consent', False)
-                macos   = platform.mac_ver()[0]
-                version = APP_VERSION
-                ok = False
-                try:
-                    result = _google_post({
-                        'type':      'register',
-                        'email':     email,
-                        'name':      name,
-                        'macos':     macos,
-                        'version':   version,
-                        'device_id': device_id,
-                        'consent':   consent,
-                    })
-                    ok = result.get('ok', False)
-                except Exception as e:
-                    print(f'registration POST error: {e}', file=sys.stderr)
-                if ok:
-                    update_settings(registered=True, consent=consent)
-                self._ok({'ok': ok})
-
-            elif self.path == '/api/done':
-                self._ok()
-                threading.Thread(
-                    target=lambda: _win[0].destroy() if _win[0] else None,
-                    daemon=True
-                ).start()
-            else:
-                self.send_response(404); self.end_headers()
-
-    server = local_server(Handler)
-    port   = server.server_address[1]
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-
-    _win[0] = webview.create_window(
-        'Welcome to Restina',
-        url=f'http://127.0.0.1:{port}/',
-        width=480, height=580,
-        resizable=False,
-        min_size=(400, 540),
-    )
-    webview.start()
-    server.shutdown()
 
 
 def _parse_version(v):
@@ -1439,15 +1209,6 @@ def run_main_app():
 
     # Move old EyeCare settings and login item before anything reads them.
     migrate_from_eyecare()
-
-    # Show registration window on first launch (blocks until closed).
-    _log('run_main_app: checking registration')
-    # A copy built from the public code has no sign-up address, so skip sign-up
-    if REGISTRATION_URL and not load_settings().get('registered'):
-        _log('run_main_app: showing registration window')
-        # Its own process, so it cannot interfere with the menubar's run loop
-        subprocess.run([sys.executable, SCRIPT_PATH, 'register'])
-        _log('run_main_app: registration window closed')
 
     _log('run_main_app: calling _ensure_status_item_visible')
     _ensure_status_item_visible()
@@ -1863,8 +1624,6 @@ def main():
             run_overlay_mode(screens_json)
         elif mode == 'callcheck':
             run_call_check()
-        elif mode == 'register':
-            show_registration()
         elif mode == 'settings':
             run_window_mode()
         elif mode == 'about':

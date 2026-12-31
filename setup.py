@@ -1,4 +1,3 @@
-from pathlib import Path
 
 from setuptools import setup
 
@@ -43,9 +42,6 @@ OPTIONS = {
     # Files the app reads from inside the .app
     'resources': ['settings.html', 'about.html', 'menubar_on.png', 'menubar_off.png'],
 }
-
-if not Path(__file__).with_name('signup_config.py').exists():
-    print('WARNING: signup_config.py is missing. Sign-up will not work in this build.')
 
 setup(
     name='Restina',

@@ -9,11 +9,12 @@ Product name is Restina. The main file is still called `eyecare.py`.
 - Settings UI is `settings.html` in a pywebview window. It is not tkinter.
 
 ## Files
-- `eyecare.py`: the whole app, including the sign-up page HTML
+- `eyecare.py`: the whole app. There is no sign-up, on purpose
 - `settings.html`: the settings window
 - `about.html`: the About window. It matches the settings window
 - `setup.py`: py2app build config
-- `signup_config.py`: holds `REGISTRATION_URL`. Never commit it
+- `signup_config.py`: optional. Holds `REGISTRATION_URL`, where the usage report
+  goes. Never commit it
 - `com.restina.app.plist`: sample LaunchAgent for running from source
 - `tests/`: run with `python3 -m unittest discover tests` (works without a Mac)
 - `~/.restina_settings.json`: the user's settings
@@ -23,7 +24,6 @@ Product name is Restina. The main file is still called `eyecare.py`.
 - `overlay`: the dark screen (AppKit), one subprocess per break
 - `settings`: settings window (pywebview + a local HTTP server)
 - `about`: About window (same kind of window as settings)
-- `register`: first-launch sign-up window
 - `callcheck`: prints what call detection sees, for testing
 
 ## Call detection
@@ -50,13 +50,14 @@ reset. `BreakGate` only holds back a break that is already due.
 
 ## Settings keys
 `sound_start`, `sound_end`, `manual_override` (false = off),
-`pause_during_calls`, `registered`, `consent`, `device_id`, `breaks_today`,
+`pause_during_calls`, `consent`, `device_id`, `breaks_today`,
 `breaks_today_date`, `timer_active_today`
 
 ## Usage report
 One row per day the app ran, sent the next time the app runs on a later day.
-It carries that day's completed breaks. It is linked to the sign-up email by
-`device_id`, so do not call it anonymous.
+It carries that day's completed breaks. Only people who agreed on the old
+sign-up screen (`consent`) send it. It is linked to their email by `device_id`,
+so do not call it anonymous.
 
 ## Run and build
 ```bash
