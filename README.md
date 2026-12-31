@@ -15,7 +15,8 @@ Restina is a free Mac app. No sign-up. You forget to look away from your screen.
 
 ## What you need
 
-- A Mac with macOS 14 or newer
+- A Mac with an Apple chip or an Intel chip
+- macOS 14 or newer
 
 ## How to install it
 
@@ -37,7 +38,7 @@ Apple has not checked Restina, so your Mac warns you once. Only continue if you 
 
 Apple explains this in [its own guide](https://support.apple.com/en-us/102445).
 
-macOS may also ask if Restina can control your browser. It uses this to spot a video call.
+macOS may also ask if Restina can control your browser. It reads your browser tab addresses on your Mac to spot a video call. It does not send them anywhere.
 
 ## Run it from the code
 
