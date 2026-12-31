@@ -874,6 +874,22 @@ def menubar_icon_name(breaks_on):
 # SETTINGS AND ABOUT WINDOWS  (subprocesses: python3 eyecare.py settings|about)
 # ──────────────────────────────────────────────────────────────────────────────
 
+def local_server(handler):
+    """A web server only this Mac can reach, for the app's own windows.
+    HTTPServer looks up the computer's name when it starts, which makes macOS
+    ask to find devices on the local network. This one skips that lookup."""
+    import http.server
+    import socketserver
+
+    class LocalServer(http.server.HTTPServer):
+        def server_bind(self):
+            socketserver.TCPServer.server_bind(self)
+            self.server_name = 'localhost'
+            self.server_port = self.server_address[1]
+
+    return LocalServer(('127.0.0.1', 0), handler)
+
+
 def run_window_mode(page='settings.html', title='Restina Settings',
                     width=620, height=630):
     """
@@ -972,7 +988,7 @@ def run_window_mode(page='settings.html', title='Restina Settings',
                 self.send_response(404); self.end_headers()
 
     # ── Start the HTTP server on an ephemeral port ────────────────────────────
-    server = http.server.HTTPServer(('127.0.0.1', 0), Handler)
+    server = local_server(Handler)
     port   = server.server_address[1]
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
@@ -1324,7 +1340,7 @@ def show_registration():
             else:
                 self.send_response(404); self.end_headers()
 
-    server = http.server.HTTPServer(('127.0.0.1', 0), Handler)
+    server = local_server(Handler)
     port   = server.server_address[1]
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
