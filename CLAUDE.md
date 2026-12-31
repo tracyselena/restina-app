@@ -51,8 +51,18 @@ reset. `BreakGate` only holds back a break that is already due.
 `pause_during_calls`, `breaks_today`, `breaks_today_date`
 
 ## Network
-The app only reads restina.app/version. There is no sign-up and no usage
-report, on purpose. Do not add one without asking.
+The app reads restina.app/version. When the user updates, it also downloads
+the newest release from GitHub. There is no sign-up and no usage report, on
+purpose. Do not add one without asking.
+
+## Updates and releases
+The app installs only a download signed with the release key. The private key
+is `~/.restina-signing/private.pem`, outside the repo. Never commit it, and
+keep a backup: without it, installed copies cannot be updated.
+For each release: raise the version in `eyecare.py`, `setup.py` and
+`version.txt`, build `dist/Restina.dmg`, run `sh sign_release.sh`, attach
+`Restina.dmg` and `Restina.dmg.sig` to a GitHub release, and only then change
+restina.app/version.
 
 ## Run and build
 ```bash

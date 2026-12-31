@@ -46,6 +46,22 @@ WINDOW_SETTINGS = ('sound_start', 'sound_end', 'manual_override',
 APP_VERSION       = '1.0.0'
 VERSION_CHECK_URL = 'https://restina.app/version'
 DOWNLOAD_URL      = 'https://restina.app'
+# The newest release on GitHub. The .sig file sits beside it
+UPDATE_URL        = ('https://github.com/tracyselena/restina-app/releases/'
+                     'latest/download/Restina.dmg')
+# An update is installed only if it is signed with the private half of this key
+UPDATE_PUBLIC_KEY = """-----BEGIN PUBLIC KEY-----
+MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAx37rVMcnad9YM0tIXPUQ
+ldwNDddqxzKmAXCUSkkjyEn7BGBegF0UCEtrSmlkFYAYPiLFaTHjnWaj6tDVcOI7
+i8Gf3kcZUztPYRBtZ1I06iGPJ4qSzksrJo+YghuTe8CNBG6s2yx83BAT0ncK4bvE
+2YQ1DZQnpSsR+OQlDsKMUgRQZKs8e1Fm2pBO/SMZphJ4YYHZ6yl6WNCgPl5+nZqY
+zZCbiw5F3428036T0TLGqAcY/os0DmHpppquGqgijjUTuoafiaEdmpUh9Wlmm3S8
+Q6aL/XWFMQA+NPCeFqhQWiMTXLHVO7c0VYbk0pX/A3PJP1p4zRYx2T19TDeC9IZi
+V0yIDLvNC353yFsNtZuS/SoagBLqFD9sl0ugSoWvWP43TjCzXgYFH1T+Q1dakFAY
+GpW4LB6R24OVVhyn09+Qxv9ySvh+DToaE3XUvco7o99Mt1w9/OL6Gw/rAZf39JSN
+7Ag9RsIdlP78KeArMpFQVcNarOEeSKGR88P5g9nv0ftlAgMBAAE=
+-----END PUBLIC KEY-----
+"""
 
 BREAK_INTERVAL_SECS = 20 * 60      # 20 minutes
 COUNTDOWN_SECS      = 20
@@ -1097,12 +1113,135 @@ def check_for_updates(silent=True, app=None):
 
     if is_newer:
         if not silent:
-            send_notification('Update Available',
-                              f'Version {latest} is available. Click the menu to download.')
+            if app and installed_app_path():
+                app._install_update(latest)
+            else:
+                send_notification('Update Available',
+                                  f'Version {latest} is available at restina.app.')
     else:
         if not silent:
             send_notification('Restina is up to date',
                               f'You\'re running the latest version ({APP_VERSION}).')
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# One click updates
+# ──────────────────────────────────────────────────────────────────────────────
+
+def installed_app_path():
+    """The Restina.app this process runs from, if it can replace itself.
+    None when run from source, from the disk image, or without write access."""
+    exe = os.path.abspath(sys.executable)
+    if '.app/Contents/MacOS/' not in exe:
+        return None
+    app = exe[:exe.index('.app/Contents/MacOS/') + len('.app')]
+    if app.startswith('/Volumes/') or '/AppTranslocation/' in app:
+        return None
+    if not (os.access(app, os.W_OK) and os.access(os.path.dirname(app), os.W_OK)):
+        return None
+    return app
+
+
+def signature_is_good(path, signature, public_key=None):
+    """True if 'signature' was made for this exact file with the release key."""
+    import tempfile
+    with tempfile.NamedTemporaryFile('w', suffix='.pem') as key:
+        key.write(public_key or UPDATE_PUBLIC_KEY)
+        key.flush()
+        result = subprocess.run(
+            ['/usr/bin/openssl' if os.path.exists('/usr/bin/openssl') else 'openssl',
+             'dgst', '-sha256', '-verify', key.name,
+             '-signature', str(signature), str(path)],
+            capture_output=True, timeout=60)
+    return result.returncode == 0
+
+
+def _download(url, path):
+    import shutil
+    import ssl
+    import urllib.request
+    cafile = '/etc/ssl/cert.pem'
+    ctx = ssl.create_default_context(
+        cafile=cafile if os.path.exists(cafile) else None)
+    request = urllib.request.Request(
+        url, headers={'User-Agent': f'Restina/{APP_VERSION}'})
+    with urllib.request.urlopen(request, context=ctx, timeout=30) as response:
+        with open(path, 'wb') as out:
+            shutil.copyfileobj(response, out)
+
+
+def fetch_update(app_path):
+    """Download the newest release, check it, and put the new app next to the
+    installed one. Returns the new app's path. Raises if anything is wrong,
+    leaving the installed app untouched."""
+    import plistlib
+    import shutil
+    import tempfile
+
+    def info(app):
+        with open(os.path.join(app, 'Contents', 'Info.plist'), 'rb') as fh:
+            return plistlib.load(fh)
+
+    def run(*command):
+        subprocess.run(command, check=True, capture_output=True, timeout=300)
+
+    staged = os.path.join(os.path.dirname(app_path), '.Restina-update.app')
+    with tempfile.TemporaryDirectory() as tmp:
+        dmg = os.path.join(tmp, 'Restina.dmg')
+        _download(UPDATE_URL, dmg)
+        _download(UPDATE_URL + '.sig', dmg + '.sig')
+        if not signature_is_good(dmg, dmg + '.sig'):
+            raise ValueError('the download is not signed by Restina')
+
+        mount = os.path.join(tmp, 'image')
+        os.mkdir(mount)
+        run('hdiutil', 'attach', dmg, '-nobrowse', '-noautoopen', '-readonly',
+            '-mountpoint', mount)
+        try:
+            new = os.path.join(mount, 'Restina.app')
+            if info(new)['CFBundleIdentifier'] != info(app_path)['CFBundleIdentifier']:
+                raise ValueError('the download is a different app')
+            # An old release is also signed, so never go back to one
+            if (_parse_version(info(new)['CFBundleShortVersionString'])
+                    <= _parse_version(APP_VERSION)):
+                raise ValueError('the download is not newer than this copy')
+            shutil.rmtree(staged, ignore_errors=True)
+            run('ditto', new, staged)
+            run('codesign', '--verify', '--deep', '--strict', staged)
+        except Exception:
+            shutil.rmtree(staged, ignore_errors=True)
+            raise
+        finally:
+            subprocess.run(['hdiutil', 'detach', mount, '-force'],
+                           capture_output=True, timeout=120)
+    return staged
+
+
+# Runs after Restina quits: swap the apps, keep the old one if that fails,
+# and open whichever is now in place
+_SWAP_SCRIPT = """
+pid="$1"; app="$2"; new="$3"; old="$app.previous"
+tries=0
+while kill -0 "$pid" 2>/dev/null; do
+  sleep 0.5; tries=$((tries+1))
+  if [ $tries -ge 60 ]; then rm -rf "$new"; exit 1; fi
+done
+rm -rf "$old"
+if mv "$app" "$old"; then
+  if mv "$new" "$app"; then rm -rf "$old"; else mv "$old" "$app"; fi
+fi
+rm -rf "$new"
+open -n --env HOME="$HOME" "$app"
+"""
+
+
+def swap_after_exit(app_path, staged):
+    subprocess.Popen(
+        ['/bin/sh', '-c', _SWAP_SCRIPT, 'restina-update',
+         str(os.getpid()), app_path, staged],
+        start_new_session=True,
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL)
 
 
 def _log(msg):
@@ -1229,6 +1368,7 @@ def run_main_app():
             self._overlay_proc     = None
             self._paused_until     = 0.0
             self._in_break         = False
+            self._updating         = False
             self._break_lock       = threading.Lock()
             self._next_break       = time.time() + BREAK_INTERVAL_SECS
             self._gate             = BreakGate()
@@ -1241,7 +1381,7 @@ def run_main_app():
             self._mi_settings      = rumps.MenuItem('Settings…',                         callback=self._on_settings)
             self._mi_about         = rumps.MenuItem('About Restina',                     callback=self._on_about)
             self._mi_updates       = rumps.MenuItem('Check for Updates…',                callback=self._on_check_updates)
-            self._mi_update_avail  = rumps.MenuItem('⬆ Update Available, Download Now', callback=self._on_download)
+            self._mi_update_avail  = rumps.MenuItem('⬆ Update Available, Install Now', callback=self._on_download)
             self._mi_quit          = rumps.MenuItem('Quit',                              callback=self._on_quit)
             self._update_avail_shown = False
             self._add_switch()
@@ -1397,7 +1537,44 @@ def run_main_app():
             ).start()
 
         def _on_download(self, _=None):
-            subprocess.Popen(['open', DOWNLOAD_URL])
+            if not installed_app_path():
+                subprocess.Popen(['open', DOWNLOAD_URL])
+                return
+            threading.Thread(target=self._install_update, daemon=True).start()
+
+        def _install_update(self, latest=None):
+            """Download, check, then quit so the new copy can take over.
+            Runs on a background thread."""
+            if self._updating:
+                return
+            self._updating = True
+            try:
+                app_path = installed_app_path()
+                send_notification('Updating Restina',
+                                  'Downloading. Restina will reopen by itself.')
+                staged = fetch_update(app_path)
+                while True:      # never close during a break, or start a new one
+                    with self._break_lock:
+                        if not self._in_break:
+                            self._in_break = True
+                            break
+                    time.sleep(1)
+                swap_after_exit(app_path, staged)
+            except Exception as e:
+                print(f'update install error: {e}', file=sys.stderr)
+                send_notification('Restina was not updated',
+                                  'Your current version still works. '
+                                  'You can download the new one at restina.app.')
+                self._updating = False
+                return
+            from PyObjCTools import AppHelper
+            AppHelper.callAfter(self._quit_for_update)
+
+        def _quit_for_update(self):
+            for child in (_settings_window, self._overlay_proc):
+                if child and child.poll() is None:
+                    child.terminate()
+            rumps.quit_application()
 
         def _show_update_item(self):
             if not self._update_avail_shown:
@@ -1410,7 +1587,7 @@ def run_main_app():
         def _hide_update_item(self):
             if self._update_avail_shown:
                 try:
-                    del self.menu['⬆ Update Available, Download Now']
+                    del self.menu['⬆ Update Available, Install Now']
                     self._update_avail_shown = False
                 except Exception as e:
                     print(f'_hide_update_item error: {e}', file=sys.stderr)
