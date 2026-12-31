@@ -1,0 +1,19 @@
+# Private sign-up address
+signup_config.py
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# py2app build artifacts
+build/
+dist/
+
+# macOS
+.DS_Store
+*.dmg
+
+# Temp mount
+mnt_eyecare/

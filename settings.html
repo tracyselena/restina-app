@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Restina Settings</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --accent:#5B57E0; --text:#1F2128; --muted:#6E7280; --line:#E9E9F2; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, Inter, sans-serif;
+      background:#fff; color:var(--text); padding:16px 32px 24px;
+      -webkit-font-smoothing:antialiased; user-select:none; -webkit-user-select:none;
+    }
+    .wrap { max-width:556px; margin:0 auto; }
+
+    .banner {
+      display:flex; flex-direction:column; align-items:center; text-align:center;
+      padding:22px; margin-bottom:16px; border-radius:18px; color:#fff;
+      background:linear-gradient(160deg,#6E6AEB,#4B45C9);
+    }
+    .banner.off { background:linear-gradient(160deg,#7A7D8C,#565967); }
+    .eye { width:56px; height:56px; }
+    .eye.shut, .banner.off .eye.open { display:none; }
+    .banner.off .eye.shut { display:block; }
+    h1 { font-size:24px; font-weight:700; margin-top:6px; }
+    .banner p { font-size:14px; opacity:.88; margin-top:4px; }
+    .seg { display:flex; margin-top:14px; padding:3px; border-radius:10px; background:rgba(255,255,255,.18); }
+    .seg button {
+      font:600 14px inherit; font-family:inherit; color:#fff; background:none;
+      border:0; border-radius:8px; padding:7px 34px; cursor:pointer;
+    }
+    .seg button.pick { background:#fff; color:#3F3AB5; }
+
+    .card {
+      border:1px solid var(--line); border-radius:14px; margin-bottom:14px;
+      box-shadow:0 3px 12px rgba(30,30,90,.06);
+    }
+    .row { display:flex; align-items:center; gap:13px; padding:12px 16px; min-height:62px; }
+    .row + .row { border-top:1px solid var(--line); }
+    .ri { width:20px; height:20px; flex:none; color:var(--accent); }
+    .rtxt { flex:1; min-width:0; }
+    .rtitle { display:block; font-size:14px; font-weight:600; }
+    .rsub { font-size:12.5px; color:var(--muted); margin-top:2px; }
+
+    select {
+      -webkit-appearance:none; appearance:none; width:128px; cursor:pointer;
+      font-family:inherit; font-size:13px; color:var(--text);
+      padding:7px 28px 7px 11px; border:1px solid #DCDDE6; border-radius:8px;
+      background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23888' stroke-width='1.5'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 11px center;
+    }
+    .play {
+      width:32px; height:32px; flex:none; display:flex; align-items:center; justify-content:center;
+      background:#fff; border:1px solid #DCDDE6; border-radius:8px; color:#4B4F5C; cursor:pointer;
+    }
+    .play svg { width:16px; height:16px; }
+    .play:active { background:#F1F1F8; }
+
+    .toggle { position:relative; width:40px; height:24px; flex:none; cursor:pointer; }
+    .toggle input { position:absolute; opacity:0; }
+    .toggle span { position:absolute; inset:0; border-radius:12px; background:#D5D7DF; transition:background .15s; }
+    .toggle span::after {
+      content:""; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%;
+      background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .15s;
+    }
+    .toggle input:checked + span { background:var(--accent); }
+    .toggle input:checked + span::after { transform:translateX(16px); }
+
+    button:focus-visible, select:focus-visible, .toggle input:focus-visible + span {
+      outline:2px solid var(--accent); outline-offset:2px;
+    }
+    .foot { display:flex; justify-content:space-between; align-items:center; margin-top:22px; }
+    .help { font-size:12.5px; color:var(--muted); }
+    .help button {
+      font-family:inherit; font-size:12.5px; font-weight:600; color:var(--accent);
+      background:none; border:0; padding:0; cursor:pointer;
+      user-select:text; -webkit-user-select:text;
+    }
+    .done {
+      font-family:inherit; font-size:14px; font-weight:600; color:#fff; background:var(--accent);
+      border:0; border-radius:9px; padding:10px 28px; cursor:pointer;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="banner" id="banner">
+    <svg class="eye open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.6 12C4.2 7.2 7.8 5 12 5s7.8 2.2 10.4 7C19.8 16.8 16.2 19 12 19S4.2 16.8 1.6 12Z" stroke-width="2"/><circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/></svg>
+    <svg class="eye shut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9c2.6 3.8 5.8 5.6 9.5 5.6s6.9-1.8 9.5-5.6" stroke-width="2.4"/><path d="M5.7 13 3.9 16.4M12 15v3.8M18.3 13l1.8 3.4" stroke-width="2.2"/></svg>
+    <h1 id="state">Breaks are on</h1>
+    <p>Every 20 minutes, look away for 20 seconds.</p>
+    <div class="seg">
+      <button data-v="on" onclick="setOverride('on')">On</button>
+      <button data-v="off" onclick="setOverride('off')">Off</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <svg class="ri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16ZM10 21h4"/></svg>
+      <div class="rtxt"><label class="rtitle" for="snd-start">When a break starts</label></div>
+      <select id="snd-start" onchange="saveKey('sound_start',this.value)"></select>
+      <button class="play" aria-label="Play the sound: when a break starts" onclick="testSound('snd-start')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6 18 12 8 18Z" fill="currentColor"/></svg></button>
+    </div>
+    <div class="row">
+      <svg class="ri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16 9.5"/></svg>
+      <div class="rtxt"><label class="rtitle" for="snd-end">When a break ends</label></div>
+      <select id="snd-end" onchange="saveKey('sound_end',this.value)"></select>
+      <button class="play" aria-label="Play the sound: when a break ends" onclick="testSound('snd-end')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6 18 12 8 18Z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <svg class="ri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12" height="11" rx="2.5"/><path d="m15 11 6-3.5v9L15 13"/></svg>
+      <div class="rtxt"><div class="rtitle">Wait for video calls</div><div class="rsub">A break that is due waits until your call ends.</div></div>
+      <label class="toggle">
+        <input type="checkbox" id="tog-calls" aria-label="Wait for video calls" onchange="saveKey('pause_during_calls',this.checked)">
+        <span></span>
+      </label>
+    </div>
+    <div class="row">
+      <svg class="ri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v8M7 6.5a8 8 0 1 0 10 0"/></svg>
+      <div class="rtxt"><div class="rtitle">Open when you log in</div><div class="rsub" id="lal-sub">Checking…</div></div>
+      <label class="toggle">
+        <input type="checkbox" id="tog-lal" aria-label="Open when you log in" onchange="setLAL(this.checked)">
+        <span></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="help">Questions? <button onclick="POST('/api/email', {})">hello@restina.app</button></div>
+    <button class="done" onclick="quit()">Done</button>
+  </div>
+</div>
+
+<script>
+  const SNDS  = ['None','Basso','Blow','Bottle','Frog','Funk','Glass','Hero',
+                 'Morse','Ping','Pop','Purr','Sosumi','Submarine','Tink'];
+
+  let S = {};    // current settings object (kept in sync with server)
+
+  // ── API helpers (plain fetch — no pywebview bridge) ──────────────────────
+
+  async function GET(path) {
+    const r = await fetch(path);
+    return r.json();
+  }
+
+  async function POST(path, data) {
+    await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+  }
+
+  // Send only the key that changed. Sending everything would undo changes
+  // made elsewhere (the menu bar) while this window was open.
+  async function saveKey(k, v) { S[k] = v; await POST('/api/settings', { [k]: v }); }
+
+  // ── Init ─────────────────────────────────────────────────────────────────
+
+  async function init() {
+    // Sound dropdowns
+    ['snd-start','snd-end'].forEach(id => {
+      const sel = document.getElementById(id);
+      SNDS.forEach(n => { const o = document.createElement('option'); o.value = o.textContent = n; sel.appendChild(o); });
+    });
+
+    S = await GET('/api/settings');
+    renderAll();
+
+    const lal = await GET('/api/lal');
+    document.getElementById('tog-lal').checked = !!lal.enabled;
+    showLAL(!!lal.enabled);
+  }
+
+  function renderAll() { renderSounds(); renderOverride(); renderToggles(); }
+
+  // Pick up changes made from the menu bar while this window is open
+  async function refresh() {
+    S = await GET('/api/settings');
+    renderOverride();
+  }
+  setInterval(refresh, 2000);
+
+  // ── Sounds ───────────────────────────────────────────────────────────────
+
+  function renderSounds() {
+    document.getElementById('snd-start').value = S.sound_start || 'Blow';
+    document.getElementById('snd-end').value   = S.sound_end   || 'Glass';
+  }
+
+  function testSound(id) {
+    POST('/api/sound', { name: document.getElementById(id).value });
+  }
+
+  // ── Override ─────────────────────────────────────────────────────────────
+
+  function renderOverride() {
+    const on = S.manual_override !== false;
+    document.getElementById('banner').classList.toggle('off', !on);
+    document.getElementById('state').textContent = on ? 'Breaks are on' : 'Breaks are off';
+    document.querySelectorAll('.seg button').forEach(b => {
+      const picked = (b.dataset.v === 'on') === on;
+      b.classList.toggle('pick', picked);
+      b.setAttribute('aria-pressed', picked);
+    });
+  }
+
+  async function setOverride(v) {
+    await saveKey('manual_override', v !== 'off');
+    renderOverride();
+  }
+
+  // ── Toggles ──────────────────────────────────────────────────────────────
+
+  function renderToggles() {
+    document.getElementById('tog-calls').checked = S.pause_during_calls !== false;
+  }
+
+  // ── Launch at Login ───────────────────────────────────────────────────────
+
+  async function setLAL(on) {
+    await POST('/api/lal', { enabled: on });
+    showLAL(on);
+  }
+
+  function showLAL(on) {
+    document.getElementById('lal-sub').textContent = on
+      ? 'Restina starts with your Mac.'
+      : 'Restina will not start on its own.';
+  }
+
+  // ── Close ─────────────────────────────────────────────────────────────────
+
+  function quit() { POST('/api/quit', {}); }
+
+  document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
