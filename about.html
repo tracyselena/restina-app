@@ -25,12 +25,7 @@
       box-shadow:0 3px 12px rgba(30,30,90,.06); font-size:14px; line-height:1.45;
     }
     .card + .card { margin-top:12px; }
-    .label { font-size:12.5px; color:var(--muted); }
     button { font-family:inherit; cursor:pointer; border:0; }
-    .email {
-      font-size:14px; font-weight:600; color:var(--accent); background:none; margin-top:2px;
-      user-select:text; -webkit-user-select:text;
-    }
     .done {
       font-size:14px; font-weight:600; color:#fff; background:var(--accent);
       border-radius:9px; padding:10px 34px; margin-top:18px;
@@ -48,11 +43,6 @@
 
   <div class="card">Every 20 minutes, look 20 feet away for 20 seconds. It is called the 20-20-20 rule.</div>
 
-  <div class="card">
-    <div class="label">Questions or problems?</div>
-    <button class="email" id="email" onclick="post('/api/email')"></button>
-  </div>
-
   <button class="done" onclick="post('/api/quit')">Done</button>
 
 <script>
@@ -61,7 +51,6 @@
   async function init() {
     const about = await (await fetch('/api/about')).json();
     document.getElementById('version').textContent = `Version ${about.version} (Beta)`;
-    document.getElementById('email').textContent = about.email;
   }
 
   document.addEventListener('DOMContentLoaded', init);

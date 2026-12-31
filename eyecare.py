@@ -52,7 +52,6 @@ except ImportError:
     REGISTRATION_URL = ''
 
 APP_VERSION       = '0.0.1'
-SUPPORT_EMAIL     = 'hello@restina.app'
 VERSION_CHECK_URL = 'https://restina.app/version'
 DOWNLOAD_URL      = 'https://restina.app'
 
@@ -948,7 +947,7 @@ def run_window_mode(page='settings.html', title='Restina Settings',
             elif self.path == '/api/lal':
                 self._ok({'enabled': is_launch_at_login_enabled()})
             elif self.path == '/api/about':
-                self._ok({'version': APP_VERSION, 'email': SUPPORT_EMAIL})
+                self._ok({'version': APP_VERSION})
             else:
                 self.send_response(404); self.end_headers()
 
@@ -970,10 +969,6 @@ def run_window_mode(page='settings.html', title='Restina Settings',
                     enable_launch_at_login()
                 else:
                     disable_launch_at_login()
-                self._ok()
-
-            elif self.path == '/api/email':
-                subprocess.Popen(['open', f'mailto:{SUPPORT_EMAIL}'])
                 self._ok()
 
             elif self.path == '/api/quit':
