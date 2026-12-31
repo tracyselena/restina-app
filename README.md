@@ -27,14 +27,14 @@ Restina is a free Mac app. No sign-up. You forget to look away from your screen.
 3. Open your Applications folder and open Restina.
 4. Look for the eye in your menu bar.
 
-## The first time you open it
+## Your Mac will block it the first time
 
 Apple has not checked Restina, so your Mac warns you once. Only continue if you got the app from this page.
 
-1. When the warning shows, close it.
+1. The warning says "Restina" Not Opened. Click Done. Do not click Move to Trash.
 2. Open System Settings, then Privacy & Security.
 3. Scroll down and click Open Anyway.
-4. Click Open.
+4. Confirm that you want to open it. Your Mac may ask for your password.
 
 Apple explains this in [its own guide](https://support.apple.com/en-us/102445).
 
